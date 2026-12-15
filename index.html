@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Syndromatica</title>
-<meta name="claude:search" content="Syndromatica is an interactive animated explainer of quantum error-correction decoding. Pick I, X, Y or Z on any of six data qubits, then watch three checks fire on a Tanner graph and a Venn diagram with the syndrome beside them. Four chapters cover classical LDPC codes, qLDPC stabilizer codes, belief propagation messages and BP-OSD. Teal, white and amber; a step-through simulator or lesson.">
+<meta name="claude:search" content="Syndromatica is an interactive animated explainer of quantum error-correction decoding. Pick an error on six data bits (classical LDPC) or the seven qubits of the Steane code, then watch the checks fire on a Tanner graph and a Venn diagram with the syndrome beside them. Four chapters cover classical LDPC codes, qLDPC stabilizer codes, belief propagation messages and BP-OSD. Teal, white and amber; a step-through simulator or lesson.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@600;800&family=Red+Hat+Text:wght@400;600&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#071a1d);--ink:light-dark(#0b2529,#e9f4f3);--soft:light-dark(#4b6468,#a3bcbd);--line:light-dark(#b9cccd,#2f5054);--pane:light-dark(#e6f3f1,#0d2a2e);--teal:light-dark(#0a7c7c,#4cc9c0);--amber:light-dark(#ffb31a,#ffbf3d);--red:light-dark(#d92f1c,#ff6a52);--node:light-dark(#fff,#12363b);--head:light-dark(#073b40,#04282c)}
@@ -29,7 +29,7 @@ nav button[aria-current=page]{background:var(--pane);color:var(--ink)}
 @media(max-width:520px){nav button{font-size:13px;padding:8px 2px}}
 </style>
 <header class="band"><h1>Syndromatica</h1>
-<p><strong>From LDPC to BP–OSD, live.</strong> Six data qubits and their ancilla checks. Pick I, X, Y or Z for any qubit and watch the checks and the decoder react live.</p>
+<p><strong>From LDPC to BP–OSD, live.</strong> Six data bits for classical LDPC, then the seven-qubit Steane code for the quantum chapters. Pick I, X, Y or Z for any qubit and watch the checks and the decoder react live.</p>
 <nav aria-label="Chapters" id="nav"><button data-ch="1">LDPC</button><button data-ch="2">qLDPC</button><button data-ch="3">Belief propagation</button><button data-ch="4">BP–OSD</button></nav></header>
 <style>
 #stage{background:var(--pane);padding-top:20px}
@@ -41,6 +41,7 @@ svg text{fill:var(--ink);text-anchor:middle;dominant-baseline:central;font-weigh
 [data-q]{cursor:pointer}g[data-q]:focus-visible{outline:none}g[data-q]:focus-visible .n{stroke:var(--amber);stroke-width:6}
 #gates{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin:12px 0}
 #gates div{display:grid;grid-template-columns:repeat(auto-fit,minmax(40px,1fr));gap:4px}
+#gates.q7{gap:6px}#gates.q7 div{grid-template-columns:repeat(4,minmax(0,1fr));gap:3px}#gates.q7 button{font-size:15px}
 #gates b{grid-column:1/-1;text-align:center;font-size:15px}
 #gates button{padding:0;background:var(--node);border-color:var(--line)}
 #gates button[aria-pressed=true]{background:var(--teal);border-color:var(--teal)}
@@ -57,6 +58,7 @@ svg text{fill:var(--ink);text-anchor:middle;dominant-baseline:central;font-weigh
 #cols .keep{border-color:var(--teal);border-width:3px;transform:translateY(-10px)}#cols .skip{opacity:.5}
 #cols .look{border-color:var(--amber);border-width:3px}#cols .one{opacity:1;background:var(--amber);color:#241800}
 #cols .plain{border-color:transparent;background:none}
+#cols.q7 div{width:10%}
 #cols p{position:absolute;bottom:0;left:0;right:0;text-align:center;font-size:14px;color:var(--soft)}
 </style>
 <main><section class="band" id="stage">
@@ -66,10 +68,27 @@ svg text{fill:var(--ink);text-anchor:middle;dominant-baseline:central;font-weigh
 <div id="gates"></div>
 <div class="syn" id="syn"></div>
 <p id="say" aria-live="polite"></p>
+<div id="mat" hidden><div class="duo2"><div><h3>H<sub>Z</sub>: Z checks, catch X errors</h3><p>s<sub>Z</sub> = H<sub>Z</sub> e<sub>X</sub> (mod 2)</p><div class="scroll" id="mHZ"></div></div>
+<div><h3>H<sub>X</sub>: X checks, catch Z errors</h3><p>s<sub>X</sub> = H<sub>X</sub> e<sub>Z</sub> (mod 2)</p><div class="scroll" id="mHX"></div></div>
+<div><h3>Why they must commute</h3><p>H<sub>X</sub> H<sub>Z</sub><sup>T</sup>: shared qubits for each pair of checks</p><div class="scroll" id="mHC"></div><p class="ok" id="mOK"></p></div></div></div>
 <div class="row" id="play"><button class="main" id="go">Play</button><button id="back">Back</button><button id="next">Next step</button><button id="again">Restart</button><button id="spd">Speed 1×</button><span id="cnt"></span></div>
 <div class="row" id="kind"><span>Follow</span><button id="kx" aria-pressed="true">Left: Z checks, catch X and Y</button><button id="kz" aria-pressed="false">Right: X checks, catch Z and Y</button></div>
 <div class="row"><button id="tour">Run all six errors</button><button id="two">X on 1 and 6 (BP gets stuck)</button><button id="clr">Clear errors</button></div>
 </section>
+<style>
+#mat{margin-top:18px;padding:14px 16px;border:2px solid var(--line);border-radius:10px}
+#mat .duo2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:18px 32px}
+#mat h3{font-size:18px;margin-bottom:4px}#mat h3+p{color:var(--soft);font-size:15px;margin-bottom:6px}
+#mat table{width:auto;margin-top:4px;font:600 17px/1 ui-monospace,monospace}
+#mat th,#mat td{text-align:center;padding:7px 9px;border:0}
+#mat th{font:600 14px "Red Hat Text",sans-serif}
+#mat td.n{text-align:left;font-family:"Red Hat Display",sans-serif;padding-right:14px}
+#mat td.sep{border-left:2px solid var(--line);padding-left:14px}
+#mat tr.fire td.n,#mat tr.fire td.sep{color:#241800;background:var(--amber)}
+#mat td.one{background:var(--pane)}#mat td.hit{background:var(--red);color:light-dark(#fff,#2a0500)}
+#mat tr.ev td{border-top:2px solid var(--line);color:var(--soft)}#mat tr.ev td.e1{color:var(--red)}
+#mat .ok{margin-top:10px;font-size:15px}
+</style>
 <style>
 #six{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin-top:14px}
 #six button{border:2px solid var(--line);padding:6px 4px;font-size:15px;line-height:1.3}
@@ -83,7 +102,7 @@ td .bar{display:inline-block;width:90px;height:12px;background:var(--pane);margi
 tr.bad td{font-weight:600}
 </style>
 <section class="band sec" id="led" hidden><h2 id="ledT"></h2><p id="ledP"></p><div class="scroll" id="ledB"></div></section>
-<section class="band sec"><h2>The six single bit-flip (X) errors, one Venn diagram each</h2><p>Every qubit sits in a different combination of circles, so every single error lights a different pattern. Pick one to load it above.</p><div id="six"></div></section>
+<section class="band sec"><h2 id="sixT"></h2><p id="sixP"></p><div id="six"></div></section>
 <style>
 #notes{background:var(--head);color:#fff}
 #notes article{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:22px 36px}
@@ -92,7 +111,7 @@ tr.bad td{font-weight:600}
 </style>
 <section class="band" id="notes">
 <article data-n="1"><div><h3>Low density means few connections</h3><p>Each row of H is one check and each column is one bit. A 1 means they are connected. In a real LDPC code there can be thousands of bits, yet each check still touches only a handful.</p></div><div><h3>This code's matrix</h3><p><code>A: 1 1 1 0 0 0<br>B: 1 0 0 1 1 0<br>C: 0 1 0 1 0 1</code></p><p>With six bits it's a toy, too small to be truly sparse. The rules are the same.</p></div><div><h3>Syndrome</h3><p><code>s = H e (mod 2)</code></p><p>A check fires when an odd number of its bits are wrong. It depends on the error alone, whatever codeword was sent.</p></div></article>
-<article data-n="2"><div><h3>You can't look at the data</h3><p>Measuring a data qubit would destroy the encoded state. Each ancilla is entangled with its qubits and measured in their place, so it gives a parity and nothing else.</p></div><div><h3>I, X, Y and Z</h3><p>I does nothing. X flips the bit, Z flips the phase, and Y does both. Z checks catch the X part and X checks catch the Z part, so Y sets off both kinds. A code built from these two separate sets is a CSS code. Here the Z checks are the three circles, and two X checks complete the code.</p><p><code>X₁X₂X₅X₆ and X₁X₃X₄X₆</code></p></div><div><h3>The checks must commute</h3><p><code>H_X H_Zᵀ = 0 (mod 2)</code></p><p>Every X check shares an even number of qubits with every Z check. Classical codes have no such rule. This toy code holds one logical qubit. It corrects any single X error, but can only detect a single Z error.</p></div></article>
+<article data-n="2"><div><h3>You can't look at the data</h3><p>Measuring a data qubit would destroy the encoded state. Each ancilla is entangled with its qubits and measured in their place, so it gives a parity and nothing else.</p></div><div><h3>I, X, Y and Z</h3><p>I does nothing. X flips the bit, Z flips the phase, and Y does both. Z checks catch the X part and X checks catch the Z part, so Y sets off both kinds. A code built from these two separate sets is a CSS code.</p><p>This is the Steane code. Write each qubit's number in binary and use it as that qubit's column of H. The rows give the checks, and the X checks reuse the same three rows.</p><p><code>A, Xa: qubits 1 3 5 7<br>B, Xb: qubits 2 3 6 7<br>C, Xc: qubits 4 5 6 7</code></p></div><div><h3>Why seven, not six</h3><p>With six qubits there is room for only two X checks. Two bits give three nonzero syndromes for six qubits, so Z errors on 2 and 5, on 3 and 4, and on 1 and 6 look the same. The code can detect them but cannot fix them.</p><p>Seven qubits allow three X checks. Three bits give seven nonzero syndromes, one per qubit, so every single X, Y or Z error can be fixed. 7 qubits − 6 checks = 1 logical qubit.</p></div><div><h3>The checks must commute</h3><p><code>H_X H_Zᵀ = 0 (mod 2)</code></p><p>Every X check shares an even number of qubits with every Z check: two with each other row, four with its own. Classical codes have no such rule.</p></div></article>
 <article data-n="3"><div><h3>Data to ancilla</h3><p>Each qubit tells each check how sure it is that it's fine, using everything it has heard except that check's own last message.</p><p><code>m(q→c) = prior + Σ other m(c′→q)</code></p></div><div><h3>Ancilla to data</h3><p>Each check works out what its other qubits imply. If it fired, the sign flips: “the others look fine, so it's probably you.”</p><p><code>m(c→q) = (−1)ˢ 2 atanh Π tanh(m/2)</code></p></div><div><h3>When to stop</h3><p>A score below zero means “probably an error.” After each round the decoder tests its guess against the syndrome. If all the parities agree it stops. The prior here assumes a 10% error rate, a score of +2.20. X and Z parts are decoded separately, so a Y error is solved as one of each.</p></div></article>
 <article data-n="4"><div><h3>Why BP needs help</h3><p>In a quantum code, different errors can be equivalent because they differ only by a stabilizer. BP sees them as rivals, splits its belief between them, and can get stuck.</p></div><div><h3>What OSD does</h3><p>Ordered statistics decoding ranks the qubits by BP's suspicion. It keeps the first independent columns of H and solves for them exactly. The result always matches the syndrome.</p></div><div><h3>Order and cost</h3><p>OSD-0 sets all the leftover qubits to “no error.” Higher orders also try flipping some of them and keep the cheapest answer. The elimination takes about n³ steps in the worst case, so OSD is slower than BP. It usually runs only when BP fails.</p></div></article>
 </section></main>
@@ -100,15 +119,16 @@ tr.bad td{font-weight:600}
 {
 const $=i=>document.getElementById(i),calm=matchMedia('(prefers-reduced-motion:reduce)');
 /*CORE*/
-const CK=[[0,1,2],[0,3,4],[1,3,5]],XC=[[0,1,4,5],[0,2,3,5]],ZN=['A','B','C'],XN=['Xa','Xb'],L0=Math.log(9);
-let C=CK,NM=ZN;
+const K6=[[0,1,2],[0,3,4],[1,3,5]],K7=[[0,2,4,6],[1,2,5,6],[3,4,5,6]],ZN=['A','B','C'],XN=['Xa','Xb','Xc'],L0=Math.log(9);
+let CK=K6,XC=K7,NQ=6,C=CK,NM=ZN;
+const RQ=()=>[...Array(NQ).keys()],code=n=>{NQ=n===1?6:7;CK=n===1?K6:K7;XC=K7};
 const use=z=>{C=z?XC:CK;NM=z?XN:ZN},col=q=>C.map(c=>+c.includes(q)),par=(cs,e)=>cs.map(c=>c.reduce((a,q)=>a^e[q],0));
 const same=(a,b)=>a.join('')===b.join('');
 function bp(s,max=4){
   let up=C.map(c=>c.map(()=>L0)),its=[];
   for(let t=0;t<max;t++){
     const dn=C.map((c,i)=>c.map((q,j)=>{let p=1;c.forEach((_,k)=>{if(k!==j)p*=Math.tanh(up[i][k]/2)});p=Math.max(-.999999999,Math.min(.999999999,p));return(s[i]?-1:1)*2*Math.atanh(p)}));
-    const tot=Array(6).fill(L0);C.forEach((c,i)=>c.forEach((q,j)=>tot[q]+=dn[i][j]));
+    const tot=Array(NQ).fill(L0);C.forEach((c,i)=>c.forEach((q,j)=>tot[q]+=dn[i][j]));
     const g=tot.map(v=>+(v<-1e-9)),gp=par(C,g),ok=same(gp,s);
     its.push({up,dn,tot,g,gp,ok});if(ok)break;
     up=C.map((c,i)=>c.map((q,j)=>tot[q]-dn[i][j]));
@@ -116,11 +136,11 @@ function bp(s,max=4){
   return its;
 }
 function osd(s,llr){
-  const r=v=>Math.round(v*1e6),ord=[0,1,2,3,4,5].sort((a,b)=>r(llr[a])-r(llr[b])||a-b),keep=[],look=[];
+  const r=v=>Math.round(v*1e6),ord=RQ().sort((a,b)=>r(llr[a])-r(llr[b])||a-b),keep=[],look=[];
   const num=q=>col(q).reduce((a,b)=>a*2+b,0);let span=new Set([0]);
   for(const q of ord){if(keep.length===C.length)break;const n=num(q),ok=!span.has(n);look.push({q,ok});if(ok){keep.push(q);span=new Set([...span,...[...span].map(v=>v^n)])}}
   const rest=ord.filter(q=>!keep.includes(q));
-  const solve=f=>{let t=s.reduce((a,b)=>a*2+b,0);if(f!=null)t^=num(f);for(let m=0;m<1<<C.length;m++){let v=0;keep.forEach((q,i)=>{if(m>>i&1)v^=num(q)});if(v===t){const e=Array(6).fill(0);keep.forEach((q,i)=>e[q]=m>>i&1);if(f!=null)e[f]=1;return e}}};
+  const solve=f=>{let t=s.reduce((a,b)=>a*2+b,0);if(f!=null)t^=num(f);for(let m=0;m<1<<C.length;m++){let v=0;keep.forEach((q,i)=>{if(m>>i&1)v^=num(q)});if(v===t){const e=Array(NQ).fill(0);keep.forEach((q,i)=>e[q]=m>>i&1);if(f!=null)e[f]=1;return e}}};
   const cs=[null,...rest].map(f=>{const e=solve(f);return{f,e,w:e.reduce((a,b)=>a+b),l:e.reduce((a,b,i)=>a+b*llr[i],0)}});
   const best=cs.reduce((a,b)=>b.w<a.w||(b.w===a.w&&r(b.l)<r(a.l))?b:a);
   return{ord,keep,rest,look,c:cs,best};
@@ -129,10 +149,11 @@ function judge(e,x){const d=e.map((v,i)=>v^x[i]);if(!d.some(Boolean))return'exac
   for(let m=1;m<1<<O.length;m++)if(same(d,d.map((_,q)=>O.reduce((a,c,i)=>a^((m>>i&1)&c.includes(q)),0))))return'stab';return'logical'}
 /*END*/
 const WORD=[1,1,0,0,1,1],VPz=[[146,177],[254,177],[200,82],[200,272],[90,268],[310,268]],VCz=[[200,140],[140,240],[260,240]],VLz=[[92,62],[48,178],[352,178]];
-const QX=200,QY=q=>26+61*q,ZX=62,ZY=[82,178,274],XX=338,XY=[117,239];
+const VP7=[[200,82],[90,268],[146,177],[310,268],[254,177],[200,272],[200,200]];
+const QX=200,QY=q=>NQ===6?26+61*q:24+(ch===3?57:52)*q,ZX=62,ZY=[82,178,274],XX=338,XY=[82,178,274];
 let VP=VPz,VC=VCz,VL=VLz,R=100,speed=1;
-const follow=z=>{use(z);kind=z?'z':'x';VP=z?[[200,145],[92,145],[308,145],[308,228],[92,228],[200,228]]:VPz;VC=z?[[140,187],[260,187]]:VCz;VL=z?[[50,72],[350,72]]:VLz;R=z?112:100},E=()=>kind==='z'?ez:ex;
-let ch=1,ex=[0,0,0,1,0,0],ez=[0,0,0,0,0,0],kind='x',lit=true,step=0,frames=[],run=null,timer=0,flight=0,touring=0;
+const follow=z=>{use(z);kind=z?'z':'x';VP=NQ===6?VPz:VP7;VC=VCz;VL=VLz;R=100},E=()=>kind==='z'?ez:ex;
+let ch=1,ex=[0,0,0,1,0,0,0],ez=[0,0,0,0,0,0,0],kind='x',lit=true,step=0,frames=[],run=null,timer=0,flight=0,touring=0;
 const list=e=>e.map((v,i)=>v?i+1:0).filter(Boolean),say=e=>{const l=list(e);return l.length<2?l.join(''):l.slice(0,-1).join(', ')+' and '+l.at(-1)};
 const f2=v=>(v<0?'−':'+')+Math.abs(v).toFixed(2),prob=v=>1/(1+Math.exp(v)),pc=v=>Math.round(prob(v)*100)+'%';
 const S=()=>par(C,E());
@@ -149,7 +170,7 @@ function build(){
   }
   if(ch===4){
     const b=o.best,z=o.c[0],N=C.length===3?'three':'two';
-    frames.push({t:0,txt:(last.ok?`BP already found an answer that matches syndrome ${s.join('')}, so a real decoder could stop here. Step on to see what OSD would do. `:`BP never matched syndrome ${s.join('')}. Its guess is unusable, but its beliefs still say who looks suspicious. `)+'Each card is one column of H, with BP’s error probability on top.'});
+    const bw=last.g.reduce((a,b)=>a+b,0);frames.push({t:0,txt:(last.ok?(bw>o.best.w?`BP found an answer that matches syndrome ${s.join('')}, but it flips ${bw} qubits. OSD looks for a lighter answer. `:`BP already found an answer that matches syndrome ${s.join('')}, so a real decoder could stop here. Step on to see what OSD would do. `):`BP never matched syndrome ${s.join('')}. Its guess is unusable, but its beliefs still say who looks suspicious. `)+'Each card is one column of H, with BP’s error probability on top.'});
     frames.push({t:1,txt:'Sort the qubits from most to least suspicious. This ordering is the “ordered statistics” in the name.'});
     o.look.forEach((l,i)=>frames.push({t:2,i,txt:l.ok?`Qubit ${l.q+1}: its column can't be built from the ones already kept, so keep it.`+(i===o.look.length-1?` That makes ${N} independent columns for ${N} checks, which is enough to solve the system.`:''):`Qubit ${l.q+1}: its column is the sum of columns already kept, so it adds nothing new. Skip it.`}));
     frames.push({t:3,txt:`OSD-0: assume the leftover qubits are fine and solve the ${N} equations exactly. The answer is ${z.w?'an error on '+say(z.e):'no errors'}, weight ${z.w}. It matches the syndrome by construction.`});
@@ -159,9 +180,9 @@ function build(){
   step=Math.min(step,Math.max(0,frames.length-1));
 }
 function verdict(e){const x=E(),T=kind.toUpperCase(),O=T==='X'?'Z':'X',j=judge(e,x),any=x.some(Boolean),real=`The real ${T} error was on ${say(x)}`;
-  return j==='exact'?(any?real+', so this is exactly right.':'There was no error, and none was found.'):j==='stab'?real+`. The two differ only by a product of ${T} stabilizers, so the encoded state is still fully restored. This is degeneracy.`:real+'. Every check is satisfied, but the correction leaves a logical error. '+(T==='Z'?'This toy code can detect one Z error but has twin qubits it cannot tell apart.':'Two or more X errors are beyond what this small code can always fix.')}
+  return j==='exact'?(any?real+', so this is exactly right.':'There was no error, and none was found.'):j==='stab'?real+`. The two differ only by a product of ${T} stabilizers, so the encoded state is still fully restored. This is degeneracy.`:real+'. Every check is satisfied, but the correction leaves a logical error. '+(list(x).length>1?'Two errors are more than this code can fix.':'The decoder chose a heavier error than the real one.'+(ch===3?' The BP–OSD chapter shows the rescue.':''))}
 function view(){ // what nodes and checks show now
-  const s=S(),fr=frames[step]||{},v={s:lit?s:s.map(()=>0),sz:lit?par(CK,ex):[0,0,0],sx:lit?par(XC,ez):[0,0],bel:null,guess:null,ok:null};
+  const s=S(),fr=frames[step]||{},v={s:lit?s:s.map(()=>0),sz:lit?par(CK,ex):[0,0,0],sx:lit?par(XC,ez):XC.map(()=>0),bel:null,guess:null,ok:null};
   if(ch===3&&fr.k!=null){const it=run.its[fr.k-(fr.t==='up8'?0:1)];if(it){v.bel=it.tot;v.guess=it.g}if(fr.t==='up8')v.ok=it.gp.map((p,i)=>p===s[i])}
   if(ch===4){v.bel=run.last.tot;v.guess=fr.t===3?run.o.c[0].e:fr.t>3?run.o.best.e:null}
   return v;
@@ -174,15 +195,15 @@ function node(x,y,q,v,r){
   return`<g data-q="${q}" role="button" tabindex="0" aria-pressed="${!!err}" aria-label="Data qubit ${q+1}${err?', has an error':''}">${dec&&E()[q]?`<circle cx="${x}" cy="${y}" r="${r+6}" fill="none" stroke="var(--red)" stroke-width="3" stroke-dasharray="5 4"/>`:''}<circle class="n" cx="${x}" cy="${y}" r="${r}" style="fill:${fill}" stroke="${err&&!dec?'var(--red)':'var(--teal)'}" stroke-width="${v.guess&&v.guess[q]?5:2.5}"/><text x="${x}" y="${y+1}" font-size="16" style="fill:${err&&!dec?'light-dark(#fff,#2a0500)':hot?'#241800':'var(--ink)'}">${lab}</text>${ch<3?`<text x="${x}" y="${y+r+10}" font-size="13">${ch===1?'bit ':'q'}${q+1}</text>`:''}</g>`;
 }
 function tanner(v){
-  $('tan').setAttribute('viewBox',`${ch===1?-69:0} 0 400 ${ch===3?390:374}`);let h='';
+  $('tan').setAttribute('viewBox',`${ch===1?-69:0} 0 400 ${ch===3?(NQ===7?440:390):374}`);let h='';
   const sets=[{C:CK,x:ZX,y:ZY,s:v.sz,n:ZN,k:'x',t:'Z checks'},{C:XC,x:XX,y:XY,s:v.sx,n:XN,k:'z',t:'X checks'}].slice(0,ch===1?1:2);
-  const sub=(T,c,i)=>ch===1?(lit?c.map(q=>WORD[q]^ex[q]).join('+')+' = '+T.s[i]:'reading'):ch===2?c.map(q=>(T.k==='x'?'Z':'X')+'₁₂₃₄₅₆'[q]).join(''):T.k===kind&&v.ok?(v.ok[i]?'agrees':'disagrees'):T.s[i]?'fired':'quiet';
+  const sub=(T,c,i)=>ch===1?(lit?c.map(q=>WORD[q]^ex[q]).join('+')+' = '+T.s[i]:'reading'):ch===2?c.map(q=>(T.k==='x'?'Z':'X')+'₁₂₃₄₅₆₇'[q]).join(''):T.k===kind&&v.ok?(v.ok[i]?'agrees':'disagrees'):T.s[i]?'fired':'quiet';
   for(const T of sets){const dim=ch===3&&T.k!==kind?' opacity=".3"':'';
     h+=`<g${dim}>`+T.C.map((c,i)=>c.map(q=>`<line x1="${T.x}" y1="${T.y[i]}" x2="${QX}" y2="${QY(q)}" stroke="${T.s[i]?'var(--amber)':'var(--line)'}" stroke-width="${T.s[i]?4:2.5}"/>`).join('')).join('')
     +T.C.map((c,i)=>{const x=T.x,y=T.y[i],on=T.s[i],bad=T.k===kind&&v.ok&&!v.ok[i];return`<rect x="${x-21}" y="${y-21}" width="42" height="42" rx="6" stroke="var(--teal)" stroke-width="2.5" style="fill:${on?'var(--amber)':'var(--node)'}"/><text x="${x}" y="${y+1}" font-size="17" style="fill:${on?'#241800':'var(--ink)'}">${T.n[i]}</text><text class="hl" x="${x}" y="${y+33}" font-size="14" style="fill:${bad?'var(--red)':'var(--ink)'}">${sub(T,c,i)}</text>`}).join('')
     +(ch>1?`<text x="${T.x}" y="16" font-size="16">${T.t}</text>`:'')+'</g>'}
-  for(let q=0;q<6;q++){h+=node(QX,QY(q),q,v,19);if(ch===3)h+=`<text class="hl" x="${QX}" y="${QY(q)+30}" font-size="13">${v.bel?pc(v.bel[q]):'10%'}</text>`}
-  if(ch===3)h+=`<text x="${QX}" y="378" font-size="14" style="fill:var(--soft)">chance each qubit has ${kind==='x'?'an X':'a Z'} error</text>`;
+  for(let q=0;q<NQ;q++){h+=node(QX,QY(q),q,v,NQ===7?17:19);if(ch===3)h+=`<text class="hl" x="${QX}" y="${QY(q)+30}" font-size="13">${v.bel?pc(v.bel[q]):'10%'}</text>`}
+  if(ch===3)h+=`<text x="${QX}" y="${NQ===7?428:378}" font-size="14" style="fill:var(--soft)">chance each qubit has ${kind==='x'?'an X':'a Z'} error</text>`;
   $('tan').innerHTML=h+'<g id="dots"></g>';
 }
 const vennC=(s,w=3)=>VC.map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="${R}" style="fill:${s[i]?'var(--amber)':'var(--teal)'}" fill-opacity="${s[i]?.42:.1}" stroke="${s[i]?'var(--amber)':'var(--teal)'}" stroke-width="${w}"/>`).join('');
@@ -193,7 +214,20 @@ function synd(v){
   const b=a=>a.map(x=>`<i class="${x?'on':''}">${lit?x:'·'}</i>`).join(''),sg=(a,n)=>a.map((x,i)=>n[i]+' = '+(lit?x?'−1':'+1':'…')).join(', ');
   $('syn').innerHTML=ch===1?`<span>Syndrome (A B C)</span><span class="big">${b(v.sz)}</span>`:`<span>Z checks: ${sg(v.sz,ZN)}</span><span class="big">${b(v.sz)}</span><span>X checks: ${sg(v.sx,XN)}</span><span class="big">${b(v.sx)}</span>`;
 }
+const bin=s=>s[0]+2*s[1]+4*s[2],sumtxt=s=>s.map((v,i)=>v?2**i:0).filter(Boolean).join(' + ');
+function words7(){
+  const xs=list(ex),zs=list(ez);
+  if(!xs.length&&!zs.length)return'Seven qubits, three Z checks (A, B, C) and three X checks (Xa, Xb, Xc). All read +1. Pick an error on any qubit below.';
+  const part=(L,T,cs,nm)=>{if(!L.length)return'';const s=par(cs,T==='X'?ex:ez),k=bin(s),f=nm.filter((_,i)=>s[i]);
+    if(L.length===1){const q=L[0];return`The ${T} part on qubit ${q} fires ${f.join(', ').replace(/, ([^,]*)$/,' and $1')}. Read ${nm.join(' ')} = ${s.join(' ')} as binary: ${s.filter(Boolean).length>1?sumtxt(s)+' = '+k:'that is '+k}. It points straight at qubit ${q}, so a single ${T} error can be fixed.`}
+    if(!k)return`${T} errors on ${say(T==='X'?ex:ez)} cancel in every ${T==='X'?'Z':'X'} check, so they are invisible.`;
+    return`${T} errors on ${say(T==='X'?ex:ez)} give ${s.join(' ')}, which reads as ${k}. That is exactly what a single error on qubit ${k} would give, so the fix would go on the wrong qubit. This code fixes one error, not two.`};
+  let t=[part(xs,'X',CK,ZN),part(zs,'Z',XC,XN)].filter(Boolean).join(' ');
+  if(xs.length===1&&zs.length===1&&xs[0]===zs[0])t+=` Both sets point to qubit ${xs[0]}, so it was a Y error.`;
+  return t;
+}
 function words(){
+  if(ch===2&&lit)return words7();
   const s=par(CK,ex),n=list(ex).length,nz=list(ez).length,T=ch===1?'Bit':'Qubit',one=ZN.filter((_,i)=>s[i]),ny=list(ex.map((v,i)=>v&ez[i])).length;
   if(ch>2)return frames[step].txt;
   if(!lit)return ch===1?'The wrong bit changes the parity of every check it belongs to.':'The error spreads to the ancillas it is connected to, and they are measured.';
@@ -208,11 +242,11 @@ function words(){
 const TT=['','A check fires when its circle holds an odd number of wrong bits','The ancillas reveal the parity, never the data','Checks and qubits pass messages until the parities make sense','OSD turns BP’s suspicions into a correction that fits'];
 function cols(){
   const o=run.o,fr=frames[step],W=$('cols');
-  if(W.dataset.k!==kind){W.dataset.k=kind;W.innerHTML='<div class="plain" style="left:0"><small>&nbsp;</small><b>&nbsp;</b><small>&nbsp;</small>'+NM.map(x=>`<b>${x}</b>`).join('')+'</div>'+[0,1,2,3,4,5].map(q=>`<div id="cd${q}"></div>`).join('')+'<div class="plain" id="cs" style="left:88%"></div><p></p>'}
+  W.classList.toggle('q7',NQ===7);if(W.dataset.k!==kind+NQ){W.dataset.k=kind+NQ;W.innerHTML='<div class="plain" style="left:0"><small>&nbsp;</small><b>&nbsp;</b><small>&nbsp;</small>'+NM.map(x=>`<b>${x}</b>`).join('')+'</div>'+RQ().map(q=>`<div id="cd${q}"></div>`).join('')+`<div class="plain" id="cs" style="left:${NQ===7?89:88}%"></div><p></p>`}
   const seen=fr.t===2?o.look.slice(0,fr.i+1):fr.t>2?o.look:[];
   const sol=fr.t===3?o.c[0].e:fr.t>3?o.best.e:null;
-  for(let q=0;q<6;q++){const d=$('cd'+q),p=fr.t>0?o.ord.indexOf(q):q,l=seen.find(x=>x.q===q);
-    d.style.left=12+p*12.5+'%';d.className=l?(l.ok?'keep':'skip'):'';if(fr.t===2&&seen.at(-1).q===q)d.classList.add('look');if(sol&&sol[q])d.className+=' one';
+  for(let q=0;q<NQ;q++){const d=$('cd'+q),p=fr.t>0?o.ord.indexOf(q):q,l=seen.find(x=>x.q===q);
+    d.style.left=(NQ===7?11+p*11:12+p*12.5)+'%';d.className=l?(l.ok?'keep':'skip'):'';if(fr.t===2&&seen.at(-1).q===q)d.classList.add('look');if(sol&&sol[q])d.className+=' one';
     d.innerHTML=`<small>${pc(run.last.tot[q])}</small><b>q${q+1}</b><small>${sol?'= '+sol[q]:l?(l.ok?'keep':'skip'):'&nbsp;'}</small>`+col(q).map(x=>`<b>${x}</b>`).join('')}
   $('cs').innerHTML='<small>&nbsp;</small><b>s</b><small>&nbsp;</small>'+run.s.map(x=>`<b>${x}</b>`).join('');
   W.lastElementChild.textContent=fr.t?'Most suspicious on the left':'Columns of H in their original order';
@@ -223,20 +257,29 @@ function ledger(){
     const k=fr.k==null?-1:fr.k-(fr.t==='up'?1:0),it=run.its[k];
     $('ledT').textContent=it?`The sums after round ${k+1}${fr.t==='dn'?', arriving now':''}`:'The sums before any message arrives';
     $('ledP').textContent='Plus means “probably fine” and minus means “probably wrong.” Each belief is the prior plus the messages from that qubit’s checks.';
-    $('ledB').innerHTML='<table><thead><tr><th>Qubit</th><th>Prior</th>'+NM.map(x=>`<th>From ${x}</th>`).join('')+'<th>Belief</th><th>Chance wrong</th></tr></thead><tbody>'+[0,1,2,3,4,5].map(q=>{const b=it?it.tot[q]:L0;return`<tr class="${b<-1e-9?'bad':''}"><td>${q+1}</td><td>${f2(L0)}</td>${C.map((c,i)=>{const j=c.indexOf(q);return`<td>${j<0?'':it?f2(it.dn[i][j]):'…'}</td>`}).join('')}<td>${f2(b)}</td><td><span class="bar"><i style="width:${prob(b)*100}%"></i></span>${pc(b)}</td></tr>`}).join('')+'</tbody></table>';
+    $('ledB').innerHTML='<table><thead><tr><th>Qubit</th><th>Prior</th>'+NM.map(x=>`<th>From ${x}</th>`).join('')+'<th>Belief</th><th>Chance wrong</th></tr></thead><tbody>'+RQ().map(q=>{const b=it?it.tot[q]:L0;return`<tr class="${b<-1e-9?'bad':''}"><td>${q+1}</td><td>${f2(L0)}</td>${C.map((c,i)=>{const j=c.indexOf(q);return`<td>${j<0?'':it?f2(it.dn[i][j]):'…'}</td>`}).join('')}<td>${f2(b)}</td><td><span class="bar"><i style="width:${prob(b)*100}%"></i></span>${pc(b)}</td></tr>`}).join('')+'</tbody></table>';
   }else{
     $('ledT').textContent=fr.t===3?'The OSD-0 answer':run.o.c.length+' candidates that all fit the syndrome';
     $('ledP').textContent=fr.t===3?'One candidate so far. The next step tries its neighbours.':'The decoder picks the fewest errors, using BP’s beliefs to break ties. It can’t see the last column.';
     $('ledB').innerHTML='<table><thead><tr><th>Candidate</th><th>Errors on</th><th>Weight</th><th>If applied</th></tr></thead><tbody>'+run.o.c.slice(0,fr.t===3?1:9).map(c=>`<tr class="${fr.t>3&&c===run.o.best?'bad':''}"><td>${c.f==null?'OSD-0':'Flip q'+(c.f+1)}${fr.t>3&&c===run.o.best?' (chosen)':''}</td><td>${list(c.e).join(', ')||'none'}</td><td>${c.w}</td><td>${{exact:'exact fix',stab:'equivalent fix',logical:'logical error'}[judge(c.e,E())]}</td></tr>`).join('')+'</tbody></table>';
   }
 }
+function mats(){
+  $('mat').hidden=ch!==2;if(ch!==2)return;
+  const tb=(H,N,e,sy)=>'<table><thead><tr><th></th>'+RQ().map(q=>`<th>q${q+1}</th>`).join('')+'<th class="sep">s</th></tr></thead><tbody>'+H.map((c,i)=>`<tr class="${lit&&sy[i]?'fire':''}"><td class="n">${N[i]}</td>`+RQ().map(q=>{const o=c.includes(q);return`<td class="${o?(e[q]?'hit':'one'):''}">${+o}</td>`}).join('')+`<td class="sep">${lit?sy[i]:'·'}</td></tr>`).join('')+'<tr class="ev"><td class="n">error</td>'+e.slice(0,NQ).map(v=>`<td class="${v?'e1':''}">${v}</td>`).join('')+'<td class="sep"></td></tr></tbody></table>';
+  $('mHZ').innerHTML=tb(CK,ZN,ex,par(CK,ex));$('mHX').innerHTML=tb(XC,XN,ez,par(XC,ez));
+  $('mHC').innerHTML='<table><thead><tr><th></th>'+ZN.map(n=>`<th>${n}</th>`).join('')+'</tr></thead><tbody>'+XC.map((x,i)=>`<tr><td class="n">${XN[i]}</td>`+CK.map(z=>{const k=x.filter(q=>z.includes(q)).length;return`<td>${k} → ${k%2}</td>`}).join('')+'</tr>').join('')+'</tbody></table>';
+  $('mOK').innerHTML='Every pair shares an even number of qubits, so H<sub>X</sub> H<sub>Z</sub><sup>T</sup> = 0 (mod 2) and every X check can be measured alongside every Z check.';
+}
 function draw(){
+  if($('gates').dataset.n!=NQ){$('gates').dataset.n=NQ;mkGates();mkSix()}
+  $('two').textContent=ch===1?'Flip bits 1 and 6':'X on 7 (BP picks a wrong fix)';
   const a=document.activeElement,fq=a?.dataset?.q,fs=a?.closest?.('svg')?.id,v=view();
   $('ttl').textContent=TT[ch];$('tan').toggleAttribute('hidden',ch===4);$('cols').hidden=ch!==4;
-  if(ch<4)tanner(v);else cols();venn(v);synd(v);$('say').textContent=words();ledger();
+  if(ch<4)tanner(v);else cols();venn(v);synd(v);$('say').textContent=words();ledger();mats();
   $('play').hidden=ch<3;$('kind').hidden=ch===1;$('tour').hidden=ch>2;
   if(ch>2){$('cnt').textContent=`Step ${step+1} of ${frames.length}`;$('back').disabled=!step;$('next').disabled=step===frames.length-1;$('go').textContent=timer?'Pause':'Play'}
-  $('tour').textContent=touring?'Stop':'Run all six errors';
+  $('tour').textContent=touring?'Stop':`Run all ${NQ===6?'six':'seven'} errors`;
   document.querySelectorAll('#nav button').forEach(b=>+b.dataset.ch===ch?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
   document.querySelectorAll('#notes article').forEach(n=>n.hidden=+n.dataset.n!==ch);
   document.querySelectorAll('#six button').forEach((b,q)=>b.setAttribute('aria-pressed',list(ex).length===1&&!!ex[q]&&!ez.some(Boolean)));
@@ -266,7 +309,7 @@ function inject(){ // replay after errors change
 function halt(){clearTimeout(timer);timer=0;clearTimeout(touring);touring=0}
 function to(n){step=Math.max(0,Math.min(frames.length-1,n));draw();frameFly()}
 function tick(){timer=setTimeout(()=>{if(step>=frames.length-1){timer=0;draw();return}step++;tick();draw();frameFly()},(/^(up|dn)$/.test(frames[step].t)?3400:4600)/speed)}
-function open(n){halt();flight++;ch=n;if(n===1)follow(0);lit=true;step=0;build();if(n>2&&E().some(Boolean))tick();draw()}
+function open(n){halt();flight++;ch=n;code(n);if(n===1){ex[6]=0;follow(0)}else follow(kind==='z'&&n>1);lit=true;step=0;build();if(n>2&&E().some(Boolean))tick();draw()}
 const set=(q,g)=>{ex[q]=+(g==='X'||g==='Y');if(ch>1||g==='I')ez[q]=+(g==='Z'||g==='Y');if(ch>1&&(g==='X'||g==='Z'))follow(g==='Z');inject()},
 flip=q=>set(q,ch===1?(ex[q]?'I':'X'):'IXYZ'['IXYZ'.indexOf(gate(q))+1&3]),only=(...q)=>{follow(0);ex=ex.map((_,i)=>+q.includes(i));ez=ez.map(()=>0);inject()};
 for(const id of['tan','venn']){$(id).addEventListener('click',e=>{const g=e.target.closest('[data-q]');if(g)flip(+g.dataset.q)});
@@ -278,11 +321,11 @@ $('go').onclick=()=>{if(timer){halt();draw();return}if(step>=frames.length-1)ste
 $('next').onclick=()=>{halt();to(step+1)};$('back').onclick=()=>{halt();to(step-1)};$('again').onclick=()=>{halt();to(0)};
 const sw=z=>{follow(z);if(ch>2)inject();else draw()};$('kx').onclick=()=>sw(0);$('kz').onclick=()=>sw(1);
 $('spd').onclick=()=>{speed=speed===1?2:speed===2?.5:1;$('spd').textContent='Speed '+(speed===.5?'½':speed)+'×'};
-$('gates').innerHTML=[0,1,2,3,4,5].map(q=>`<div role="group" aria-label="Qubit ${q+1}"><b>q${q+1}</b>${[...'IXYZ'].map(g=>`<button data-i="${q}" data-g="${g}" class="${g==='I'?'':'err'}">${g}</button>`).join('')}</div>`).join('');
+const mkGates=()=>{$('gates').classList.toggle('q7',NQ===7);$('gates').style.gridTemplateColumns=`repeat(${NQ},minmax(0,1fr))`;$('gates').innerHTML=RQ().map(q=>`<div role="group" aria-label="Qubit ${q+1}"><b>q${q+1}</b>${[...'IXYZ'].map(g=>`<button data-i="${q}" data-g="${g}" class="${g==='I'?'':'err'}">${g}</button>`).join('')}</div>`).join('')};
 $('gates').onclick=e=>{const b=e.target.closest('button');if(b)set(+b.dataset.i,b.dataset.g)};
-$('two').onclick=()=>only(0,5);$('clr').onclick=()=>only();
-$('tour').onclick=()=>{if(touring){halt();draw();return}let q=0;const go=()=>{only(q++);touring=setTimeout(q<6?go:()=>{touring=0;draw()},3600);draw()};go()};
-$('six').innerHTML=[0,1,2,3,4,5].map(q=>`<button data-o="${q}"><svg viewBox="30 30 340 320" aria-hidden="true">${vennC(col(q),5)}${VP.map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="22" style="fill:${i===q?'var(--red)':'var(--node)'}"/><text x="${x}" y="${y+2}" font-size="26" style="fill:${i===q?'light-dark(#fff,#2a0500)':'var(--ink)'}">${i+1}</text>`).join('')}</svg>Error on ${q+1}: ${col(q).join('')}</button>`).join('');
+$('two').onclick=()=>ch===1?only(0,5):only(6);$('clr').onclick=()=>only();
+$('tour').onclick=()=>{if(touring){halt();draw();return}let q=0;const go=()=>{only(q++);touring=setTimeout(q<NQ?go:()=>{touring=0;draw()},3600);draw()};go()};
+const mkSix=()=>{$('six').style.gridTemplateColumns=innerWidth<760?'repeat(3,minmax(0,1fr))':`repeat(${NQ},minmax(0,1fr))`;$('sixT').textContent=NQ===6?'The six single bit flips, one Venn diagram each':'The seven single X errors: the syndrome is the qubit number in binary';$('sixP').textContent=NQ===6?'Every bit sits in a different combination of circles, so every single flip lights a different pattern. Pick one to load it above.':'Read the syndrome A B C as a binary number with A = 1, B = 2 and C = 4. It names the qubit with the error. Pick one to load it above.';$('six').innerHTML=RQ().map(q=>`<button data-o="${q}"><svg viewBox="30 30 340 320" aria-hidden="true">${vennC(col(q),5)}${VP.map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="22" style="fill:${i===q?'var(--red)':'var(--node)'}"/><text x="${x}" y="${y+2}" font-size="26" style="fill:${i===q?'light-dark(#fff,#2a0500)':'var(--ink)'}">${i+1}</text>`).join('')}</svg>Error on ${q+1}: ${col(q).join('')}</button>`).join('')};
 $('six').onclick=e=>{const b=e.target.closest('button');if(b)only(+b.dataset.o)};
 route();
 }
